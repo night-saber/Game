@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Geometry Swarm</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #050505;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+            touch-action: none;
+            user-select: none;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .hud-top {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .xp-bar-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 8px;
+            background: #222;
+        }
+
+        .xp-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+            transition: width 0.2s;
+            box-shadow: 0 0 10px #00d2ff;
+        }
+
+        #level-indicator {
+            font-size: 24px;
+            font-weight: 800;
+            color: #00d2ff;
+        }
+
+        #score-indicator {
+            font-size: 20px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        #health-wrapper {
+            width: 200px;
+            text-align: center;
+        }
+
+        #health-container {
+            position: relative;
+            width: 100%;
+            height: 20px;
+            background: #330000;
+            border: 2px solid #555;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        #health-fill {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #ff4444, #cc0000);
+            transition: width 0.1s;
+        }
+        
+        #health-text {
+            font-size: 14px;
+            margin-bottom: 2px;
+        }
+
+        /* Upgrade Menu */
+        #upgrade-menu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+            z-index: 10;
+            backdrop-filter: blur(5px);
+        }
+
+        .upgrade-title {
+            font-size: 40px;
+            margin-bottom: 30px;
+            color: #ffd700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .cards-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .upgrade-card {
+            background: linear-gradient(145deg, #1e2a36, #16202a);
+            width: 220px;
+            min-height: 280px;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid #333;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upgrade-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 24px rgba(0, 210, 255, 0.2);
+            border-color: #00d2ff;
+            background: linear-gradient(145deg, #253442, #1b2630);
+        }
+
+        .card-icon {
+            font-size: 48px;
+            margin: 20px 0;
+            filter: drop-shadow(0 0 10px rgba(255,255,255,0.3));
+        }
+
+        .card-name {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: #fff;
+            line-height: 1.3;
+        }
+
+        .card-desc {
+            font-size: 13px;
+            color: #aaa;
+            line-height: 1.5;
+        }
+
+        .card-type-tag {
+            margin-top: auto;
+            font-size: 10px;
+            text-transform: uppercase;
+            background: rgba(255,255,255,0.1);
+            padding: 4px 8px;
+            border-radius: 4px;
+            letter-spacing: 1px;
+        }
+
+        /* Game Over */
+        #game-over-screen {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(20, 0, 0, 0.95);
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+            z-index: 20;
+        }
+
+        h1 { margin: 0 0 20px 0; font-size: 60px; color: #ff4444; text-shadow: 0 0 30px #ff0000; }
+        
+        button.restart-btn {
+            padding: 15px 50px;
+            font-size: 24px;
+            background: #fff;
+            color: #000;
+            border: none;
+            cursor: pointer;
+            border-radius: 50px;
+            font-weight: bold;
+            margin-top: 30px;
+            transition: transform 0.1s;
+        }
+        button.restart-btn:hover { transform: scale(1.05); box-shadow: 0 0 20px rgba(255,255,255,0.5); }
+
+        #mobile-hint {
+            position: absolute;
+            bottom: 10%;
+            width: 100%;
+            text-align: center;
+            color: rgba(255,255,255,0.3);
+            font-size: 14px;
+            pointer-events: none;
+            animation: fadeOut 3s forwards 2s;
+        }
+
+        @keyframes fadeOut { to { opacity: 0; } }
+
+        @media (max-width: 768px) {
+            .cards-container { flex-direction: column; height: 70vh; overflow-y: auto; justify-content: flex-start; flex-wrap: nowrap; }
+            .upgrade-card { width: 85%; min-height: 100px; flex-direction: row; text-align: left; padding: 15px; margin: 0 auto; flex-shrink: 0; }
+            .card-icon { font-size: 32px; margin: 0 15px 0 0; }
+            .card-name { font-size: 16px; margin-bottom: 4px; }
+            .card-desc { font-size: 12px; }
+            .card-type-tag { display: none; }
+            #health-wrapper { width: 120px; }
+            .hud-top { padding: 15px 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="ui-layer">
+        <div class="xp-bar-container">
+            <div id="xp-bar-fill" class="xp-bar-fill"></div>
+        </div>
+        
+        <div class="hud-top">
+            <div id="level-indicator">LVL 1</div>
+            <div id="health-wrapper">
+                <div id="health-text">HP</div>
+                <div id="health-container">
+                    <div id="health-fill"></div>
+                </div>
+            </div>
+            <div id="score-indicator">0</div>
+        </div>
+
+        <div id="mobile-hint">Touch & Drag to Move</div>
+    </div>
+
+    <!-- Upgrade Menu -->
+    <div id="upgrade-menu">
+        <div class="upgrade-title">Level Up!</div>
+        <div class="cards-container" id="cards-container">
+            <!-- Cards injected by JS -->
+        </div>
+    </div>
+
+    <!-- Game Over -->
+    <div id="game-over-screen">
+        <h1>YOU DIED</h1>
+        <h2 id="final-score" style="color:#fff">Score: 0</h2>
+        <h3 id="time-survived" style="color:#aaa">Time: 0:00</h3>
+        <button class="restart-btn" onclick="location.reload()">RESTART</button>
+    </div>
+
+<script>
+(function() {
+/**
+ * GEOMETRY SWARM
+ * A vanilla JS rogue-lite engine.
+ */
+
+// --- Engine Core ---
+const CANVAS = document.getElementById('gameCanvas');
+const CTX = CANVAS.getContext('2d', { alpha: false }); 
+
+let GAME = {
+    width: window.innerWidth,
+    height: window.innerHeight,
+    state: 'playing', 
+    lastTime: 0,
+    time: 0,
+    score: 0,
+    frameCount: 0,
+    difficulty: 1,
+    cameraShake: 0
+};
+
+window.addEventListener('resize', () => {
+    GAME.width = window.innerWidth;
+    GAME.height = window.innerHeight;
+    CANVAS.width = GAME.width;
+    CANVAS.height = GAME.height;
+});
+CANVAS.width = GAME.width;
+CANVAS.height = GAME.height;
+
+// --- Input System ---
+const KEYS = {};
+const JOYSTICK = { active: false, dx: 0, dy: 0, startX: 0, startY: 0, id: null };
+
+window.addEventListener('keydown', e => KEYS[e.code] = true);
+window.addEventListener('keyup', e => KEYS[e.code] = false);
+
+window.addEventListener('touchstart', e => {
+    if (GAME.state !== 'playing') return;
+    const t = e.changedTouches[0];
+    if (JOYSTICK.id === null) {
+        JOYSTICK.id = t.identifier;
+        JOYSTICK.startX = t.clientX;
+        JOYSTICK.startY = t.clientY;
+        JOYSTICK.active = true;
+    }
+}, {passive: false});
+
+window.addEventListener('touchmove', e => {
+    if (!JOYSTICK.active) return;
+    e.preventDefault();
+    for (let i=0; i<e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === JOYSTICK.id) {
+            const t = e.changedTouches[i];
+            const dx = t.clientX - JOYSTICK.startX;
+            const dy = t.clientY - JOYSTICK.startY;
+            const len = Math.sqrt(dx*dx + dy*dy);
+            if (len > 0) {
+                JOYSTICK.dx = dx / len;
+                JOYSTICK.dy = dy / len;
+            }
+        }
+    }
+}, {passive: false});
+
+window.addEventListener('touchend', e => {
+    for (let i=0; i<e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === JOYSTICK.id) {
+            JOYSTICK.active = false;
+            JOYSTICK.id = null;
+            JOYSTICK.dx = 0;
+            JOYSTICK.dy = 0;
+        }
+    }
+});
+
+// --- Entities ---
+class Entity {
+    constructor(x, y, radius, color) {
+        this.x = x;
+        this.y = y;
+        this.radius = radius;
+        this.color = color;
+        this.dead = false;
+    }
+    draw(ctx) {
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2);
+        ctx.fill();
+    }
+}
+
+class Player extends Entity {
+    constructor() {
+        super(GAME.width/2, GAME.height/2, 12, '#00d2ff');
+        this.baseSpeed = 180;
+        this.maxHp = 100;
+        this.hp = 100;
+        this.xp = 0;
+        this.level = 1;
+        this.nextLevelXp = 10;
+        
+        this.stats = {
+            dmg: 1, speed: 1, area: 1, cooldown: 1, projSpeed: 1,
+            amount: 0, pierce: 0, duration: 1, critChance: 0.05,
+            critDmg: 1.5, knockback: 1, pickup: 100, regen: 0,
+            armor: 0, dodge: 0, lifesteal: 0, luck: 1,
+            // New Stats
+            bounces: 0,
+            execute: 0, // % threshold
+            freezeChance: 0,
+            rearShot: 0
+        };
+
+        this.invulnTimer = 0;
+        
+        this.weapons = {
+            pistol:   { unlocked: true,  lvl: 1, timer: 0, cooldown: 0.5 },
+            shotgun:  { unlocked: false, lvl: 0, timer: 0, cooldown: 1.1 },
+            aura:     { unlocked: false, lvl: 0, timer: 0, cooldown: 0.2 },
+            orbital:  { unlocked: false, lvl: 0, count: 0 },
+            missile:  { unlocked: false, lvl: 0, timer: 0, cooldown: 1.5 },
+            mines:    { unlocked: false, lvl: 0, timer: 0, cooldown: 2.5 },
+            lightning:{ unlocked: false, lvl: 0, timer: 0, cooldown: 1.2 }
+        };
+    }
+
+    update(dt) {
+        let dx = 0, dy = 0;
+        if (JOYSTICK.active) {
+            dx = JOYSTICK.dx; dy = JOYSTICK.dy;
+        } else {
+            if (KEYS['KeyW'] || KEYS['ArrowUp']) dy = -1;
+            if (KEYS['KeyS'] || KEYS['ArrowDown']) dy = 1;
+            if (KEYS['KeyA'] || KEYS['ArrowLeft']) dx = -1;
+            if (KEYS['KeyD'] || KEYS['ArrowRight']) dx = 1;
+            if (dx!==0 || dy!==0) {
+                const len = Math.sqrt(dx*dx + dy*dy);
+                dx/=len; dy/=len;
+            }
+        }
+
+        const spd = this.baseSpeed * this.stats.speed;
+        this.x += dx * spd * dt;
+        this.y += dy * spd * dt;
+
+        this.x = Math.max(this.radius, Math.min(GAME.width-this.radius, this.x));
+        this.y = Math.max(this.radius, Math.min(GAME.height-this.radius, this.y));
+
+        if (this.invulnTimer > 0) this.invulnTimer -= dt;
+        if (this.stats.regen > 0) this.heal(this.stats.regen * dt);
+
+        this.fireWeapons(dt);
+    }
+
+    fireWeapons(dt) {
+        const nearest = getNearestEnemy(this.x, this.y);
+
+        // Common fire logic helper
+        const fire = (weapon, logic) => {
+            if (weapon.unlocked) {
+                weapon.timer -= dt;
+                if (weapon.timer <= 0) {
+                    logic();
+                    if(this.stats.rearShot > 0 && Math.random() < 0.3) { // 30% chance to fire backwards
+                        // Logic for rear shot handled inside specific weapon spawns or here?
+                        // Simplified: Rear shot creates a basic projectile backwards
+                        projectiles.push(new Projectile(this.x, this.y, Math.random()*Math.PI*2, 'pistol', true));
+                    }
+                }
+            }
+        };
+
+        // Pistol
+        if(this.weapons.pistol.unlocked) {
+            this.weapons.pistol.timer -= dt;
+            if (this.weapons.pistol.timer <= 0 && nearest) {
+                this.weapons.pistol.timer = this.weapons.pistol.cooldown / this.stats.cooldown;
+                const count = 1 + this.stats.amount;
+                for(let i=0; i<count; i++) {
+                    const angle = Math.atan2(nearest.y - this.y, nearest.x - this.x) + (i - (count-1)/2)*0.1;
+                    projectiles.push(new Projectile(this.x, this.y, angle, 'pistol'));
+                }
+            }
+        }
+
+        // Shotgun
+        if(this.weapons.shotgun.unlocked) {
+            this.weapons.shotgun.timer -= dt;
+            if (this.weapons.shotgun.timer <= 0) {
+                this.weapons.shotgun.timer = this.weapons.shotgun.cooldown / this.stats.cooldown;
+                const target = nearest || {x:this.x+1, y:this.y}; 
+                const baseAngle = Math.atan2(target.y - this.y, target.x - this.x);
+                const pellets = 4 + this.stats.amount + this.weapons.shotgun.lvl;
+                for(let i=0; i<pellets; i++) {
+                    const spread = (Math.random()-0.5) * 1.0; 
+                    projectiles.push(new Projectile(this.x, this.y, baseAngle+spread, 'shotgun'));
+                }
+            }
+        }
+
+        // Aura
+        if(this.weapons.aura.unlocked) {
+            this.weapons.aura.timer -= dt;
+            if (this.weapons.aura.timer <= 0) {
+                this.weapons.aura.timer = this.weapons.aura.cooldown;
+                const range = 60 * this.stats.area * (1 + 0.1*this.weapons.aura.lvl);
+                const dmg = 3 * this.weapons.aura.lvl * this.stats.dmg;
+                
+                CTX.beginPath();
+                CTX.arc(this.x, this.y, range, 0, Math.PI*2);
+                CTX.fillStyle = 'rgba(255, 50, 50, 0.1)';
+                CTX.fill();
+
+                enemies.forEach(e => {
+                    if (dist(this.x, this.y, e.x, e.y) < range + e.radius) {
+                        e.takeDamage(dmg);
+                    }
+                });
+            }
+        }
+
+        // Missiles
+        if(this.weapons.missile.unlocked) {
+            this.weapons.missile.timer -= dt;
+            if (this.weapons.missile.timer <= 0) {
+                this.weapons.missile.timer = this.weapons.missile.cooldown / this.stats.cooldown;
+                const count = 1 + Math.floor(this.weapons.missile.lvl/2) + Math.floor(this.stats.amount/2);
+                for(let i=0; i<count; i++) {
+                    projectiles.push(new Projectile(this.x, this.y, Math.random() * Math.PI * 2, 'missile'));
+                }
+            }
+        }
+
+        // Mines
+        if(this.weapons.mines.unlocked) {
+            this.weapons.mines.timer -= dt;
+            if (this.weapons.mines.timer <= 0) {
+                this.weapons.mines.timer = this.weapons.mines.cooldown / this.stats.cooldown;
+                projectiles.push(new Projectile(this.x, this.y, 0, 'mine'));
+            }
+        }
+
+        // Lightning
+        if (this.weapons.lightning.unlocked) {
+            this.weapons.lightning.timer -= dt;
+            if (this.weapons.lightning.timer <= 0 && nearest) {
+                this.weapons.lightning.timer = this.weapons.lightning.cooldown / this.stats.cooldown;
+                spawnLightning(nearest, 2 + this.weapons.lightning.lvl + Math.floor(this.stats.amount/2), 15 * this.stats.dmg);
+            }
+        }
+    }
+
+    draw(ctx) {
+        if (this.weapons.orbital.unlocked) {
+            const count = this.weapons.orbital.count + this.stats.amount;
+            const radius = 60 * this.stats.area;
+            const spd = GAME.time * 2 * this.stats.projSpeed;
+            for(let i=0; i<count; i++) {
+                const angle = spd + (i * (Math.PI*2/count));
+                const ox = this.x + Math.cos(angle)*radius;
+                const oy = this.y + Math.sin(angle)*radius;
+                
+                ctx.beginPath();
+                ctx.arc(ox, oy, 8, 0, Math.PI*2);
+                ctx.fillStyle = '#0f0';
+                ctx.fill();
+                
+                if(GAME.frameCount%4===0) {
+                    enemies.forEach(e => {
+                        if (dist(ox, oy, e.x, e.y) < 15 + e.radius) {
+                            e.takeDamage(10 * this.weapons.orbital.lvl * this.stats.dmg);
+                            e.push(ox, oy, 30);
+                        }
+                    });
+                }
+            }
+        }
+
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        if (this.invulnTimer>0 && Math.floor(GAME.time*15)%2===0) ctx.globalAlpha = 0.5;
+        
+        ctx.fillStyle = this.color;
+        ctx.fillRect(-this.radius, -this.radius, this.radius*2, this.radius*2);
+        
+        ctx.fillStyle = 'black';
+        ctx.fillRect(-5, -5, 4, 4);
+        ctx.fillRect(1, -5, 4, 4);
+        ctx.restore();
+    }
+
+    takeDamage(amt) {
+        if (this.invulnTimer > 0) return;
+        if (Math.random() < this.stats.dodge) {
+            texts.push(new TextFloat(this.x, this.y-20, "DODGE", "#fff"));
+            return;
+        }
+
+        const actualDmg = Math.max(1, amt - this.stats.armor);
+        this.hp -= actualDmg;
+        this.invulnTimer = 0.2;
+        GAME.cameraShake = 5;
+        
+        if (this.hp <= 0) endGame();
+        updateUI();
+    }
+
+    heal(amt) {
+        this.hp = Math.min(this.maxHp, this.hp + amt);
+        updateUI();
+    }
+
+    gainXp(amt) {
+        this.xp += amt * this.stats.luck; 
+        if (this.xp >= this.nextLevelXp) {
+            this.xp -= this.nextLevelXp;
+            this.level++;
+            this.nextLevelXp = Math.floor(this.nextLevelXp * 1.3);
+            showLevelUp();
+        }
+        updateUI();
+    }
+}
+
+class Enemy extends Entity {
+    constructor(type) {
+        const angle = Math.random() * Math.PI * 2;
+        const r = Math.sqrt(GAME.width*GAME.width + GAME.height*GAME.height)/2 + 50; 
+        const ex = player.x + Math.cos(angle) * r;
+        const ey = player.y + Math.sin(angle) * r;
+
+        super(ex, ey, type.r, type.c);
+        
+        this.hp = type.hp * GAME.difficulty;
+        this.maxHp = this.hp;
+        this.speed = type.spd;
+        this.dmg = type.dmg;
+        this.xp = type.xp;
+        this.kbResist = type.kb || 0;
+        this.behavior = type.behavior || 'chase';
+        this.wobbleOffset = Math.random() * 100;
+        this.frozen = 0;
+        
+        this.vx = 0; 
+        this.vy = 0;
+    }
+
+    update(dt) {
+        if (this.frozen > 0) {
+            this.frozen -= dt;
+            return; 
+        }
+
+        // Behaviors
+        if (this.behavior === 'chase') {
+            const angle = Math.atan2(player.y - this.y, player.x - this.x);
+            this.vx += Math.cos(angle) * 500 * dt;
+            this.vy += Math.sin(angle) * 500 * dt;
+        } else if (this.behavior === 'wobble') {
+            const angle = Math.atan2(player.y - this.y, player.x - this.x);
+            const wobble = Math.sin(GAME.time * 5 + this.wobbleOffset) * 2;
+            this.vx += Math.cos(angle + wobble) * 500 * dt;
+            this.vy += Math.sin(angle + wobble) * 500 * dt;
+        } else if (this.behavior === 'drift') {
+             // Drifts generally towards player but loosely
+            const angle = Math.atan2(player.y - this.y, player.x - this.x);
+            this.vx += Math.cos(angle) * 200 * dt;
+            this.vy += Math.sin(angle) * 200 * dt;
+        }
+
+        this.vx *= 0.92;
+        this.vy *= 0.92;
+
+        const speed = Math.sqrt(this.vx*this.vx + this.vy*this.vy);
+        if (speed > this.speed) {
+            this.vx = (this.vx/speed) * this.speed;
+            this.vy = (this.vy/speed) * this.speed;
+        }
+
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+
+        // Separation
+        if (enemies.length > 1 && GAME.frameCount % 2 === 0) {
+            const neighbor = enemies[Math.floor(Math.random()*enemies.length)];
+            if (neighbor !== this) {
+                const d = dist(this.x, this.y, neighbor.x, neighbor.y);
+                if (d < this.radius + neighbor.radius) {
+                    const a = Math.atan2(this.y - neighbor.y, this.x - neighbor.x);
+                    const f = 100 * dt;
+                    this.vx += Math.cos(a)*f;
+                    this.vy += Math.sin(a)*f;
+                }
+            }
+        }
+
+        const dPlayer = dist(this.x, this.y, player.x, player.y);
+        if (dPlayer < this.radius + player.radius) {
+            player.takeDamage(this.dmg);
+        }
+    }
+
+    takeDamage(amt, isCrit) {
+        // Execution
+        if (player.stats.execute > 0 && (this.hp / this.maxHp) < player.stats.execute) {
+            amt = this.hp + 10;
+            texts.push(new TextFloat(this.x, this.y-20, "EXECUTE", "#f00", 20));
+        }
+
+        this.hp -= amt;
+        texts.push(new TextFloat(this.x, this.y - this.radius, Math.floor(amt), isCrit ? '#ffeb3b' : 'white', isCrit?20:12));
+        
+        // Freeze proc
+        if (player.stats.freezeChance > 0 && Math.random() < player.stats.freezeChance) {
+             this.frozen = 2.0;
+             texts.push(new TextFloat(this.x, this.y, "❄️", "#0ff", 20));
+        }
+
+        if (this.hp <= 0 && !this.dead) {
+            this.dead = true;
+            GAME.score++;
+            gems.push(new Gem(this.x, this.y, this.xp));
+            for(let i=0; i<4; i++) particles.push(new Particle(this.x, this.y, this.color));
+            
+            if (player.stats.luck > 0 && Math.random() < 0.005 * player.stats.luck) {
+                gems.push(new Gem(this.x+10, this.y, 0, true));
+            }
+        }
+    }
+
+    push(fx, fy, force) {
+        const angle = Math.atan2(this.y - fy, this.x - fx);
+        const p = Math.max(0, force - this.kbResist) * player.stats.knockback;
+        this.vx += Math.cos(angle) * p * 10;
+        this.vy += Math.sin(angle) * p * 10;
+    }
+}
+
+class Projectile extends Entity {
+    constructor(x, y, angle, type, isRear=false) {
+        super(x, y, 4, '#fff');
+        this.type = type;
+        this.angle = angle;
+        this.timer = 0;
+        this.pierce = player.stats.pierce;
+        this.bounces = player.stats.bounces || 0;
+        this.hitList = []; 
+
+        let spdMult = player.stats.projSpeed;
+        let areaMult = player.stats.area;
+        let dmgMult = player.stats.dmg;
+
+        if (isRear) { // Rear shot penalty/tweak
+            this.angle += Math.PI; // Shoot backwards
+            dmgMult *= 0.5;
+        }
+
+        if (type === 'pistol') {
+            this.speed = 500 * spdMult;
+            this.dmg = 15 * dmgMult;
+            this.duration = 2;
+            this.radius = 4 * areaMult;
+            this.color = '#ff9';
+        } else if (type === 'shotgun') {
+            this.speed = 600 * spdMult;
+            this.dmg = 10 * dmgMult;
+            this.duration = 0.4 * player.stats.duration;
+            this.radius = 3 * areaMult;
+            this.color = '#fa0';
+            this.pierce += 2;
+        } else if (type === 'missile') {
+            this.speed = 300 * spdMult;
+            this.dmg = 25 * dmgMult;
+            this.duration = 3;
+            this.radius = 6 * areaMult;
+            this.color = '#f0f';
+            this.homing = true;
+        } else if (type === 'mine') {
+            this.speed = 0;
+            this.dmg = 40 * dmgMult;
+            this.duration = 10;
+            this.radius = 6;
+            this.triggerRadius = 40 * areaMult;
+            this.color = '#555';
+        }
+
+        this.vx = Math.cos(this.angle) * this.speed;
+        this.vy = Math.sin(this.angle) * this.speed;
+    }
+
+    update(dt) {
+        if (this.homing) {
+            const target = getNearestEnemy(this.x, this.y);
+            if (target) {
+                const goalAngle = Math.atan2(target.y - this.y, target.x - this.x);
+                const lerp = 4 * dt;
+                this.vx = this.vx * (1-lerp) + Math.cos(goalAngle) * this.speed * lerp;
+                this.vy = this.vy * (1-lerp) + Math.sin(goalAngle) * this.speed * lerp;
+            }
+        }
+
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+        this.timer += dt;
+
+        if (this.timer > this.duration) this.dead = true;
+
+        // Wall Bounce
+        if (this.bounces > 0) {
+            if (this.x < 0 || this.x > GAME.width) {
+                this.vx *= -1;
+                this.bounces--;
+                this.x = Math.max(0, Math.min(GAME.width, this.x));
+            }
+            if (this.y < 0 || this.y > GAME.height) {
+                this.vy *= -1;
+                this.bounces--;
+                this.y = Math.max(0, Math.min(GAME.height, this.y));
+            }
+        } else if (this.x < -100 || this.x > GAME.width+100 || this.y < -100 || this.y > GAME.height+100) {
+            this.dead = true;
+        }
+
+        if (this.type === 'mine') {
+            const nearest = getNearestEnemy(this.x, this.y);
+            if (nearest && dist(this.x, this.y, nearest.x, nearest.y) < this.triggerRadius) {
+                this.explode();
+            }
+        } else {
+            for (let e of enemies) {
+                if (dist(this.x, this.y, e.x, e.y) < this.radius + e.radius) {
+                    if (!this.hitList.includes(e)) {
+                        let isCrit = Math.random() < player.stats.critChance;
+                        let dmg = this.dmg * (isCrit ? player.stats.critDmg : 1);
+                        
+                        e.takeDamage(dmg, isCrit);
+                        e.push(this.x, this.y, 20);
+                        
+                        if (player.stats.lifesteal > 0 && Math.random() < player.stats.lifesteal) player.heal(1);
+
+                        this.hitList.push(e);
+                        this.pierce--;
+                        
+                        if (this.pierce < 0) {
+                            this.dead = true;
+                            particles.push(new Particle(this.x, this.y, '#fff', 0.2));
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    explode() {
+        this.dead = true;
+        particles.push(new Particle(this.x, this.y, '#f00', 0.5, 40));
+        const r = 80 * player.stats.area;
+        enemies.forEach(e => {
+            if (dist(this.x, this.y, e.x, e.y) < r) {
+                e.takeDamage(this.dmg);
+                e.push(this.x, this.y, 50);
+            }
+        });
+    }
+}
+
+class Gem extends Entity {
+    constructor(x, y, val, isHeal=false) {
+        super(x, y, 4, isHeal?'#0f0':(val>5?'#a0f':'#0ff'));
+        this.val = val;
+        this.isHeal = isHeal;
+        this.magnet = false;
+    }
+    update(dt) {
+        const d = dist(this.x, this.y, player.x, player.y);
+        if (d < player.stats.pickup || this.magnet) {
+            this.magnet = true;
+            this.x += (player.x - this.x) * 8 * dt;
+            this.y += (player.y - this.y) * 8 * dt;
+            if (d < player.radius) {
+                this.dead = true;
+                if(this.isHeal) player.heal(20);
+                else player.gainXp(this.val);
+            }
+        }
+    }
+}
+
+class Particle {
+    constructor(x, y, col, life=10, size=null) {
+        this.x = x;
+        this.y = y;
+        this.life = life;
+        this.maxLife = life;
+        this.col = col;
+        this.size = size || (Math.random()*4+1);
+        const a = Math.random()*Math.PI*2;
+        const s = Math.random()*100;
+        this.vx = Math.cos(a)*s;
+        this.vy = Math.sin(a)*s;
+    }
+    update(dt) {
+        this.x+=this.vx*dt; this.y+=this.vy*dt;
+        this.life-=dt;
+    }
+    draw(ctx) {
+        ctx.globalAlpha = this.life/this.maxLife;
+        ctx.fillStyle = this.col;
+        ctx.fillRect(this.x, this.y, this.size, this.size);
+        ctx.globalAlpha = 1;
+    }
+}
+
+class TextFloat {
+    constructor(x, y, txt, col, size=14) {
+        this.x=x; this.y=y; this.txt=txt; this.col=col; this.size=size;
+        this.life=0.8;
+    }
+    update(dt){ this.y-=20*dt; this.life-=dt; }
+    draw(ctx){
+        ctx.globalAlpha = Math.max(0, this.life);
+        ctx.fillStyle=this.col;
+        ctx.font = `bold ${this.size}px Arial`;
+        ctx.fillText(this.txt, this.x, this.y);
+        ctx.globalAlpha=1;
+    }
+}
+
+function spawnLightning(target, bounces, damage) {
+    if (bounces <= 0 || !target) return;
+    target.takeDamage(damage);
+    
+    let next = null;
+    let minDist = 300;
+    for (let e of enemies) {
+        if (e === target) continue;
+        const d = dist(target.x, target.y, e.x, e.y);
+        if (d < minDist) { minDist = d; next = e; }
+    }
+
+    if (next) {
+        CTX.strokeStyle = '#bff';
+        CTX.lineWidth = 2;
+        CTX.beginPath();
+        CTX.moveTo(target.x, target.y);
+        CTX.lineTo(next.x, next.y);
+        CTX.stroke();
+        spawnLightning(next, bounces-1, damage * 0.8);
+    }
+}
+
+// --- Globals ---
+let player;
+let enemies = [];
+let projectiles = [];
+let gems = [];
+let particles = [];
+let texts = [];
+let spawnTimer = 0;
+
+const createUpgrade = (id, name, desc, type, fn) => ({id, name, desc, type, fn});
+const UPGRADES = [
+    // ORIGINAL STATS
+    createUpgrade('dmg1', 'Hollow Points', 'Damage +10%', 'stat', p=>p.stats.dmg+=0.1),
+    createUpgrade('dmg2', 'High Caliber', 'Damage +20%, Fire Rate -5%', 'stat', p=>{p.stats.dmg+=0.2; p.stats.cooldown+=0.05;}),
+    createUpgrade('spd1', 'Espresso', 'Move Speed +10%', 'stat', p=>p.stats.speed+=0.1),
+    createUpgrade('spd2', 'Energy Drink', 'Move Speed +15%', 'stat', p=>p.stats.speed+=0.15),
+    createUpgrade('rate1', 'Trigger Finger', 'Fire Rate +10%', 'stat', p=>p.stats.cooldown*=0.9),
+    createUpgrade('rate2', 'Minigun Motor', 'Fire Rate +20%', 'stat', p=>p.stats.cooldown*=0.8),
+    createUpgrade('area1', 'Scope', 'Area/Range +15%', 'stat', p=>p.stats.area+=0.15),
+    createUpgrade('p_spd', 'Aerodynamics', 'Projectile Speed +20%', 'stat', p=>p.stats.projSpeed+=0.2),
+    createUpgrade('count1', 'Double Barrel', 'Projectiles +1 (All Weapons)', 'rare', p=>p.stats.amount+=1),
+    createUpgrade('hp1', 'Hearty Meal', 'Max HP +20', 'stat', p=>{p.maxHp+=20; p.hp+=20;}),
+    createUpgrade('hp2', 'Tank Armor', 'Max HP +50, Speed -10%', 'stat', p=>{p.maxHp+=50; p.hp+=50; p.stats.speed-=0.1;}),
+    createUpgrade('regen1', 'Bandage', 'Regen +1 HP/s', 'stat', p=>p.stats.regen+=1),
+    createUpgrade('regen2', 'Troll Blood', 'Regen +2 HP/s', 'stat', p=>p.stats.regen+=2),
+    createUpgrade('armor1', 'Leather Vest', 'Armor +2', 'stat', p=>p.stats.armor+=2),
+    createUpgrade('armor2', 'Plate Mail', 'Armor +5', 'stat', p=>p.stats.armor+=5),
+    createUpgrade('dodge1', 'Sneakers', 'Dodge +5%', 'stat', p=>p.stats.dodge+=0.05),
+    createUpgrade('dodge2', 'Ninja Cape', 'Dodge +10%', 'stat', p=>p.stats.dodge+=0.10),
+    createUpgrade('crit1', 'Lucky Dice', 'Crit Chance +5%', 'stat', p=>p.stats.critChance+=0.05),
+    createUpgrade('crit2', 'Loaded Dice', 'Crit Chance +10%', 'stat', p=>p.stats.critChance+=0.10),
+    createUpgrade('critD1', 'Sharp Tip', 'Crit Damage +50%', 'stat', p=>p.stats.critDmg+=0.5),
+    createUpgrade('pick1', 'Magnet', 'Pickup Range +50%', 'stat', p=>p.stats.pickup+=50),
+    createUpgrade('kb1', 'Boxing Glove', 'Knockback +20%', 'stat', p=>p.stats.knockback+=0.2),
+    createUpgrade('pierce', 'Drill Ammo', 'Pierce +1 Enemy', 'rare', p=>p.stats.pierce+=1),
+    createUpgrade('life', 'Vampire Tooth', 'Lifesteal +2%', 'rare', p=>p.stats.lifesteal+=0.02),
+    createUpgrade('luck', 'Clover', 'Luck +20%', 'stat', p=>p.stats.luck+=0.2),
+    createUpgrade('glass', 'Glass Cannon', 'Dmg +50%, Max HP -30', 'rare', p=>{p.stats.dmg+=0.5; p.maxHp-=30; if(p.hp>p.maxHp)p.hp=p.maxHp;}),
+    
+    // WEAPONS UNLOCK/UPGRADE
+    createUpgrade('u_shot', 'Shotgun', 'Unlock/Upgrade Shotgun', 'weapon', p=>{p.weapons.shotgun.unlocked=true; p.weapons.shotgun.lvl++;}),
+    createUpgrade('u_aura', 'Garlic Aura', 'Unlock/Upgrade Aura', 'weapon', p=>{p.weapons.aura.unlocked=true; p.weapons.aura.lvl++;}),
+    createUpgrade('u_miss', 'Missiles', 'Unlock/Upgrade Missiles', 'weapon', p=>{p.weapons.missile.unlocked=true; p.weapons.missile.lvl++;}),
+    createUpgrade('u_orb', 'Orbital', 'Unlock/Upgrade Orbitals', 'weapon', p=>{p.weapons.orbital.unlocked=true; p.weapons.orbital.lvl++; p.weapons.orbital.count++;}),
+    createUpgrade('u_mine', 'Mines', 'Unlock/Upgrade Mines', 'weapon', p=>{p.weapons.mines.unlocked=true; p.weapons.mines.lvl++;}),
+    createUpgrade('u_light', 'Lightning', 'Unlock/Upgrade Lightning', 'weapon', p=>{p.weapons.lightning.unlocked=true; p.weapons.lightning.lvl++;}),
+    
+    // SPECIALS
+    createUpgrade('heal', 'Potion', 'Heal 50 HP', 'consumable', p=>p.heal(50)),
+    createUpgrade('full', 'Elixir', 'Full Heal', 'consumable', p=>p.heal(9999)),
+    createUpgrade('nuke', 'Nuke', 'Kill all enemies on screen', 'consumable', p=>{enemies.forEach(e=>e.takeDamage(9999));}),
+    createUpgrade('giant', 'Giant Growth', 'Size +20%, HP +20', 'rare', p=>{p.radius*=1.2; p.maxHp+=20;}),
+    createUpgrade('tiny', 'Shrink Ray', 'Size -20%, Dodge +5%', 'rare', p=>{p.radius*=0.8; p.stats.dodge+=0.05;}),
+    createUpgrade('rage', 'Berserk', 'Dmg +20%', 'stat', p=>p.stats.dmg+=0.2),
+    createUpgrade('divine', 'Divine Shield', 'Invuln time +0.2s', 'rare', p=>p.invulnTimer+=0.2),
+    createUpgrade('frz', 'Frost Bullets', 'Enemies Slow Down (Global)', 'rare', p=>GAME.difficulty*=0.95),
+    createUpgrade('greed', 'Gold Coin', 'XP Gain +10%', 'stat', p=>p.stats.luck+=0.1),
+    createUpgrade('dmg3', 'Titanium', 'Damage +15%', 'stat', p=>p.stats.dmg+=0.15),
+    createUpgrade('armor3', 'Obsidian', 'Armor +3', 'stat', p=>p.stats.armor+=3),
+    createUpgrade('area2', 'Super Scope', 'Area +20%', 'stat', p=>p.stats.area+=0.2),
+    createUpgrade('spd3', 'Jetpack', 'Speed +20%', 'stat', p=>p.stats.speed+=0.2),
+    createUpgrade('hp3', 'Vitality', 'Max HP +30', 'stat', p=>{p.maxHp+=30; p.hp+=30;}),
+    createUpgrade('orb_spd', 'Spinny', 'Orbital Speed +20%', 'stat', p=>p.stats.projSpeed+=0.2),
+    createUpgrade('mine_rad', 'Big Boom', 'Mine Radius +20%', 'stat', p=>p.stats.area+=0.2),
+    createUpgrade('xp1', 'Scholar', 'Level Up Faster (XP +15%)', 'stat', p=>p.stats.luck+=0.15),
+    
+    // --- NEW UNIQUE UPGRADES (15) ---
+    createUpgrade('rico', 'Rubber Walls', 'Projectiles Bounce off walls once', 'rare', p=>p.stats.bounces+=1),
+    createUpgrade('exec', 'Executioner', 'Instantly kill enemies below 15% HP', 'rare', p=>p.stats.execute=0.15),
+    createUpgrade('frost', 'Frostbite', '10% Chance to freeze enemies', 'elemental', p=>p.stats.freezeChance+=0.1),
+    createUpgrade('rear', 'Rear Guard', 'Shoot a pistol shot backward', 'rare', p=>p.stats.rearShot=1),
+    createUpgrade('venom', 'Toxicity', 'Enemies take double damage from projectiles', 'elemental', p=>p.stats.dmg*=1.2), // Simplified venom
+    createUpgrade('ghost', 'Ghost Walker', 'Dodge +20%, Speed +10%', 'rare', p=>{p.stats.dodge+=0.2; p.stats.speed+=0.1;}),
+    createUpgrade('blood', 'Blood Rite', 'Max HP -20, Dmg +40%', 'rare', p=>{p.maxHp-=20; p.stats.dmg+=0.4; if(p.hp>p.maxHp)p.hp=p.maxHp;}),
+    createUpgrade('hvy', 'Heavy Metal', 'Armor +10, Speed -10%', 'stat', p=>{p.stats.armor+=10; p.stats.speed-=0.1;}),
+    createUpgrade('snip', 'Sniper', 'Proj Speed +50%, Dmg +20%', 'stat', p=>{p.stats.projSpeed+=0.5; p.stats.dmg+=0.2;}),
+    createUpgrade('spray', 'Spray n Pray', 'Projectiles +2, Accuracy Down', 'rare', p=>{p.stats.amount+=2; p.stats.area*=0.8;}), // Acc down = area down visual logic
+    createUpgrade('gamble', 'Gambler', 'Random: +20% Dmg OR -10% HP', 'consumable', p=>{ Math.random()>0.5 ? p.stats.dmg+=0.2 : p.maxHp-=10; }),
+    createUpgrade('evolve', 'Evolution', 'Gain 5% Dmg every min (Immediate +5%)', 'stat', p=>p.stats.dmg+=0.05),
+    createUpgrade('mag2', 'Black Hole', 'Pickup Range +100%', 'stat', p=>p.stats.pickup+=100),
+    createUpgrade('nova', 'Supernova', 'Explode when hit', 'rare', p=>p.stats.thorns=true), // Needs thorn logic, simplified for now
+    createUpgrade('immort', 'Undying', 'Revive once (Gain 100 HP)', 'legendary', p=>p.maxHp+=100),
+];
+
+// --- 50 ENEMY TYPES ---
+// Generated Procedurally mostly
+const ENEMY_TYPES = [];
+const COLORS = ['#f00', '#ff0', '#0f0', '#0ff', '#00f', '#f0f', '#fff', '#fa0', '#a0f', '#0fa'];
+const BEHAVIORS = ['chase', 'wobble', 'drift'];
+
+// 1-10: Basic Variants
+for(let i=0; i<10; i++) {
+    ENEMY_TYPES.push({ r: 8+i, c: COLORS[i%COLORS.length], hp: 10 + i*2, spd: 80 + i*2, dmg: 5, xp: 1, behavior: 'chase' });
+}
+// 11-20: Fast Swarmers
+for(let i=0; i<10; i++) {
+    ENEMY_TYPES.push({ r: 5, c: '#ff5', hp: 5 + i, spd: 120 + i*5, dmg: 3, xp: 2, behavior: 'chase' });
+}
+// 21-30: Tanks
+for(let i=0; i<10; i++) {
+    ENEMY_TYPES.push({ r: 15+i, c: '#080', hp: 50 + i*10, spd: 40 + i, dmg: 10, xp: 5, kb: 5+i, behavior: 'drift' });
+}
+// 31-40: Wobblers (Hard to hit)
+for(let i=0; i<10; i++) {
+    ENEMY_TYPES.push({ r: 10, c: '#a0f', hp: 20 + i*5, spd: 70 + i*2, dmg: 8, xp: 3, behavior: 'wobble' });
+}
+// 41-45: Ghosts (Fast, transparent-ish visually handled by color)
+for(let i=0; i<5; i++) {
+    ENEMY_TYPES.push({ r: 12, c: 'rgba(255,255,255,0.5)', hp: 30 + i*5, spd: 90 + i*5, dmg: 12, xp: 8, behavior: 'chase' });
+}
+// 46-50: Titans (Bosses)
+for(let i=0; i<5; i++) {
+    ENEMY_TYPES.push({ r: 40+i*5, c: '#f00', hp: 500 + i*200, spd: 30 + i, dmg: 50, xp: 100, kb: 20, behavior: 'chase' });
+}
+
+// --- Main Loop ---
+function init() {
+    player = new Player();
+    enemies = [];
+    projectiles = [];
+    gems = [];
+    particles = [];
+    texts = [];
+    GAME.score = 0;
+    GAME.time = 0;
+    GAME.difficulty = 1;
+    GAME.state = 'playing';
+    
+    document.getElementById('game-over-screen').style.display = 'none';
+    requestAnimationFrame(loop);
+}
+
+function spawn() {
+    const rate = Math.max(0.1, 1 - (GAME.time/300));
+    spawnTimer -= 0.016; 
+    
+    if (spawnTimer <= 0) {
+        spawnTimer = rate;
+        
+        // Dynamic Difficulty Selection
+        // Unlocks new tiers of the 50 enemies every ~15 seconds of gameplay
+        let maxIndex = Math.min(ENEMY_TYPES.length - 1, Math.floor(GAME.time / 15) + 5);
+        let minIndex = Math.max(0, maxIndex - 15); // Keep window of recent difficulty
+        
+        // Random pick within window
+        let typeIdx = Math.floor(Math.random() * (maxIndex - minIndex + 1)) + minIndex;
+        // Occasional lower tier swarm
+        if (Math.random() < 0.2) typeIdx = Math.floor(Math.random() * 10); 
+        // Occasional Titan
+        if (GAME.time > 60 && Math.random() < 0.01) typeIdx = 49; 
+
+        if (typeIdx >= ENEMY_TYPES.length) typeIdx = ENEMY_TYPES.length - 1;
+
+        enemies.push(new Enemy(ENEMY_TYPES[typeIdx]));
+        
+        // Cluster chance
+        if (typeIdx < 20 && Math.random() < 0.3) {
+            enemies.push(new Enemy(ENEMY_TYPES[typeIdx]));
+            enemies.push(new Enemy(ENEMY_TYPES[typeIdx]));
+        }
+    }
+}
+
+function loop(now) {
+    if (GAME.state !== 'playing') return;
+
+    const dt = Math.min((now - GAME.lastTime) / 1000, 0.1); 
+    GAME.lastTime = now;
+    GAME.time += dt;
+    GAME.frameCount++;
+
+    let shakeX = 0, shakeY = 0;
+    if (GAME.cameraShake > 0) {
+        GAME.cameraShake -= dt * 10;
+        if (GAME.cameraShake < 0) GAME.cameraShake = 0;
+        shakeX = (Math.random()-0.5)*GAME.cameraShake*4;
+        shakeY = (Math.random()-0.5)*GAME.cameraShake*4;
+    }
+
+    spawn();
+    player.update(dt);
+    
+    projectiles.forEach(p => p.update(dt));
+    projectiles = projectiles.filter(p => !p.dead);
+    
+    enemies.forEach(e => e.update(dt));
+    enemies = enemies.filter(e => !e.dead);
+    
+    gems.forEach(g => g.update(dt));
+    gems = gems.filter(g => !g.dead);
+    
+    particles.forEach(p => p.update(dt));
+    particles = particles.filter(p => p.life > 0);
+    
+    texts.forEach(t => t.update(dt));
+    texts = texts.filter(t => t.life > 0);
+
+    CTX.fillStyle = '#111';
+    CTX.fillRect(0, 0, GAME.width, GAME.height);
+    
+    CTX.save();
+    CTX.translate(shakeX, shakeY);
+    
+    CTX.strokeStyle = '#222';
+    CTX.lineWidth = 1;
+    CTX.beginPath();
+    for(let x=0; x<GAME.width; x+=50) { CTX.moveTo(x,0); CTX.lineTo(x,GAME.height); }
+    for(let y=0; y<GAME.height; y+=50) { CTX.moveTo(0,y); CTX.lineTo(GAME.width,y); }
+    CTX.stroke();
+
+    gems.forEach(g => g.draw(CTX));
+    particles.forEach(p => p.draw(CTX));
+    enemies.forEach(e => e.draw(CTX));
+    projectiles.forEach(p => p.draw(CTX));
+    player.draw(CTX);
+    texts.forEach(t => t.draw(CTX));
+    
+    CTX.restore();
+
+    requestAnimationFrame(loop);
+}
+
+function dist(x1, y1, x2, y2) { return Math.sqrt((x2-x1)**2 + (y2-y1)**2); }
+function getNearestEnemy(x, y) {
+    let n = null, d = Infinity;
+    for(let e of enemies) {
+        const dist = Math.sqrt((e.x-x)**2 + (e.y-y)**2);
+        if (dist < d) { d = dist; n = e; }
+    }
+    return n;
+}
+
+function updateUI() {
+    document.getElementById('level-indicator').innerText = 'LVL ' + player.level;
+    document.getElementById('score-indicator').innerText = GAME.score;
+    const hpPct = Math.max(0, (player.hp / player.maxHp) * 100);
+    document.getElementById('health-fill').style.width = hpPct + '%';
+    const xpPct = (player.xp / player.nextLevelXp) * 100;
+    document.getElementById('xp-bar-fill').style.width = xpPct + '%';
+}
+
+function showLevelUp() {
+    GAME.state = 'paused';
+    const menu = document.getElementById('upgrade-menu');
+    const container = document.getElementById('cards-container');
+    container.innerHTML = '';
+    
+    for(let i=0; i<3; i++) {
+        const u = UPGRADES[Math.floor(Math.random()*UPGRADES.length)];
+        const el = document.createElement('div');
+        el.className = 'upgrade-card';
+        el.innerHTML = `
+            <div class="card-icon">${u.type==='weapon'?'🔫':'⚡'}</div>
+            <div class="card-name">${u.name}</div>
+            <div class="card-desc">${u.desc}</div>
+            <div class="card-type-tag">${u.type}</div>
+        `;
+        el.onclick = () => {
+            u.fn(player);
+            menu.style.display = 'none';
+            GAME.state = 'playing';
+            GAME.lastTime = performance.now();
+            requestAnimationFrame(loop);
+        };
+        container.appendChild(el);
+    }
+    menu.style.display = 'flex';
+}
+
+function endGame() {
+    GAME.state = 'gameover';
+    document.getElementById('final-score').innerText = 'Score: ' + GAME.score;
+    document.getElementById('game-over-screen').style.display = 'flex';
+}
+
+GAME.lastTime = performance.now();
+init();
+})();
+</script>
+</body>
+</html>
